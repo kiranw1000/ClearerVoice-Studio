@@ -19,7 +19,7 @@ class loss_wrapper(_Loss):
             from .class_loss import Loss_Softmax
             self.ae_loss = Loss_Softmax()
 
-    def forward(self, clean, estimate):
+    def forward(self, clean, estimate, negative=None):
         if self.loss_type == 'snr':
             loss = 0 - torch.mean(cal_SDR(clean, estimate))
         elif self.loss_type == 'sisdr':
@@ -30,6 +30,8 @@ class loss_wrapper(_Loss):
             loss = self.spex_plus_loss(clean, estimate)
         elif self.loss_type == 'contrastive':
             loss = torch.mean(contrastive_loss(clean, positive=estimate))
+        elif self.loss_type == 'triplet':
+            loss = torch.mean(triplet_loss(clean))
         else:
             raise NameError('Wrong loss selection')
         

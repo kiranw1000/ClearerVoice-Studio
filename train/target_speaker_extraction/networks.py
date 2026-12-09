@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from subject_embedder import SubjectEncodings, FiLMNetwork, SubjectEmbeddingType
 
 EPS = 1e-8
 
@@ -16,7 +17,15 @@ class network_wrapper(nn.Module):
             self.sep_network = seg(args)
         elif args.network_audio.backbone == 'neuroheed':
             from models.neuroheed.neuroheed import neuroheed
-            self.sep_network = neuroheed(args)
+            subject_embeddings = None
+            match args.subject_embedding_type:
+                case 'FiLM':
+                    subject_embeddings = FiLMNetwork(args.subjects, args.d_model)
+                case 'VECTOR':
+                    subject_embeddings = SubjectEncodings(args.subjects, args.d_model, embedding_type=SubjectEmbeddingType.VECTOR)
+                case 'MATRIX':
+                    subject_embeddings = SubjectEncodings(args.subjects, args.d_model, embedding_type=SubjectEmbeddingType.MATRIX)
+            self.sep_network = neuroheed(args, subject_embeddings=subject_embeddings)
         elif args.network_audio.backbone == 'SpEx-plus':
             from models.SpEx_plus.SpEx_plus import SpEx_plus
             self.sep_network = SpEx_plus(args)

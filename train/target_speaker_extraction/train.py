@@ -151,7 +151,6 @@ if __name__ == '__main__':
     parser.add_argument('--subject_embedding_type', type=str, default='FiLM')
     parser.add_argument('--phase', type=str, help='training phase: phase1, phase2, phase3, or leave blank for standard training')
     
-
     args = parser.parse_args()
 
 
@@ -161,7 +160,7 @@ if __name__ == '__main__':
     if 'WORLD_SIZE' in os.environ:
         args.distributed = int(os.environ['WORLD_SIZE']) > 1
         args.world_size = int(os.environ['WORLD_SIZE'])
-    if args.contrastive:
+    if args.contrastive or args.phase in ['phase1', 'phase2']:
         args.representation_only = True
     else:
         args.representation_only = False
