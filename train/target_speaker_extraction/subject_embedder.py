@@ -8,7 +8,6 @@ from tqdm import tqdm
 from torch import nn
 from solver import Solver
 import torch
-from .models.neuroheed.neuroheed import neuroheed
 
 
 class SubjectEmbeddingType(Enum):
