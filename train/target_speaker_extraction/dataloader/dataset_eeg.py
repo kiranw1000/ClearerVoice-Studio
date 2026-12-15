@@ -71,7 +71,7 @@ def load_shared_eegs_contrastive(args, partition='train'):
 def get_dataloader_eeg(args, partition):
     if args.phase in ['1', '2']:
         print(f"Using phase {args.phase} EEG dataset")
-        shared_eegs, mix_lst = load_shared_eegs(args, partition=partition)
+        shared_eegs, mix_lst = load_shared_eegs_pd(args, partition=partition)
         print(f"Loaded {len(shared_eegs)} EEG datasets into shared memory for multiprocessing.")
         datasets = dataset_eeg_subject_embedding(args, partition, shared_eegs, mix_lst)
     elif args.contrastive:
