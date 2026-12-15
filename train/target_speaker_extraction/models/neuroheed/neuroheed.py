@@ -7,7 +7,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn import TransformerEncoder, TransformerEncoderLayer
 from models.neuroheed.gumbel import SelectionLayer
-from ...subject_embedder import SubjectEncodings, SubjectEmbeddingType
+from subject_embedder import SubjectEncodings, SubjectEmbeddingType
 import math
 from enum import Enum
 
