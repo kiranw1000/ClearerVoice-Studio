@@ -69,7 +69,12 @@ def load_shared_eegs_contrastive(args, partition='train'):
     return eeg_list, mix_lst
 
 def get_dataloader_eeg(args, partition):
-    if args.contrastive:
+    if args.phase in ['1', '2']:
+        print(f"Using phase {args.phase} EEG dataset")
+        shared_eegs, mix_lst = load_shared_eegs(args, partition=partition)
+        print(f"Loaded {len(shared_eegs)} EEG datasets into shared memory for multiprocessing.")
+        datasets = dataset_eeg_subject_embedding(args, partition, shared_eegs, mix_lst)
+    elif args.contrastive:
         print("Using contrastive EEG dataset")
         shared_eegs, mix_lst = load_shared_eegs_contrastive(args, partition=partition)
         print(f"Loaded {len(shared_eegs)} EEG datasets into shared memory for multiprocessing.")
@@ -575,3 +580,80 @@ class dataset_eeg_contrastive(dataset_eeg_mp, data.Dataset):
         audios = base_audios + pair_audios
 
         return np.asarray(audios, dtype=np.float32), np.asarray(eegs, dtype=np.float32), np.asarray(pair_types, dtype=np.float32)
+    
+class dataset_eeg_subject_embedding(dataset_eeg_mp, data.Dataset):
+    def __init__(self, args, partition, shared_eegs, mix_lst):
+        super().__init__(args, partition, shared_eegs, mix_lst)
+        self.pretraining_type = args.pretraining_type
+        assert self.pretraining_type == 'subject_embedding', "pretraining_type must be 'subject_embedding'"
+        assert mix_lst.columns.tolist() == ["split", "subject", "trial", "tgt_audio", "tgt_start", "int_audio", "int_start", "snr", "length"]
+        
+    def __getitem__(self, index):
+        mix_audios = []
+        tgt_audios = []
+        tgt_eegs = []
+        int_audios = []
+        subjects = []
+
+        batch_lst = self.minibatch[index]
+        min_length_second = float(batch_lst.iloc[-1]["length"])  # truncate to the shortest utterance in the batch
+        min_length_eeg = math.floor(min_length_second * self.ref_sr)
+        min_length_audio = math.floor(min_length_second * self.audio_sr)
+        min_length_eeg = min(min_length_eeg, self.max_length * self.ref_sr)
+        min_length_audio = min(min_length_audio, self.max_length * self.audio_sr)
+
+        for _, line_cache in batch_lst.iterrows():
+
+            # Load target EEG
+            subject, trial = line_cache["subject"], line_cache["trial"]
+            eeg_data = self.get_eeg(int(subject), int(trial))
+            eeg_start = int(float(line_cache["tgt_start"]) * self.ref_sr)
+            eeg_end = eeg_start + min_length_eeg
+            eeg_data = eeg_data[eeg_start:eeg_end, :]
+
+            # Load target audio
+            tgt_audio_path = self.audio_direc + line_cache["tgt_audio"]
+            start = float(line_cache["tgt_start"]) * self.audio_sr
+            end = start + min_length_audio
+            if not os.path.exists(tgt_audio_path):
+                raise FileNotFoundError(f"Target audio file not found: {tgt_audio_path}")
+            a_tgt, _ = sf.read(tgt_audio_path, start=int(start), stop=int(end), dtype='float32')
+            if a_tgt.size == 0:
+                raise ValueError(f"Empty target audio data. Path: {tgt_audio_path}, Start: {start}, End: {end}")
+
+            # Load interfering audio
+            int_audio_path = self.audio_direc + line_cache["int_audio"]
+            start = float(line_cache["int_start"]) * self.audio_sr
+            end = start + min_length_audio
+            if not os.path.exists(int_audio_path):
+                raise FileNotFoundError(f"Interfering audio file not found: {int_audio_path}")
+            a_int, _ = sf.read(int_audio_path, start=int(start), stop=int(end), dtype='float32')
+            if a_int.size == 0:
+                raise ValueError(f"Empty interfering audio data. Path: {int_audio_path}, Start: {start}, End: {end}")
+
+            # Training SNR augmentation
+            if float(line_cache['snr']) != 0:
+                target_power = np.linalg.norm(a_tgt, 2)**2 / a_tgt.size
+                intef_power = np.linalg.norm(a_int, 2)**2 / a_int.size
+                a_int *= np.sqrt(target_power / intef_power)
+                snr_1 = (10**(float(line_cache['snr']) / 20))
+                max_snr = max(1, snr_1)
+                a_tgt /= max_snr
+                a_int /= max_snr
+                a_int = a_int * snr_1
+
+            a_mix = a_tgt + a_int
+
+            # Audio normalization
+            max_val = np.max(np.abs(a_mix))
+            if max_val > 1:
+                a_mix /= max_val
+                a_tgt /= max_val
+
+            mix_audios.append(a_mix)
+            tgt_audios.append(a_tgt)
+            tgt_eegs.append(eeg_data)
+            int_audios.append(a_int)
+            subjects.append(int(subject))
+
+        return np.asarray(tgt_eegs, dtype=np.float32), np.asarray(mix_audios, dtype=np.float32), np.asarray(tgt_audios, dtype=np.float32), np.asarray(int_audios, dtype=np.float32), np.asarray(subjects, dtype=np.int32)
