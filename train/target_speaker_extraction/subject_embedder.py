@@ -100,6 +100,8 @@ class Phase1Solver(Solver):
             est_mask = self.model(gaussian_noise, eeg, subject_id = subject_id)
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
             a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
+            a_tgt_dif.to(self.args.device)
+            a_unatt_dif.to(self.args.device)
             a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
             a_unatt_dif_mask = self.model.sep_network.encoder(a_unatt_dif)
             triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
@@ -140,6 +142,7 @@ class Phase2Solver(Solver):
         for i, (eeg, a_mix, a_tgt, _, subject_id) in enumerate(tqdm(data_loader)):
             est_mask = self.model(a_mix, eeg, subject_id = subject_id)
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
+            a_tgt_dif.to(self.args.device)
             a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
             loss = self.loss(est_mask, a_tgt_dif_mask)
             wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
