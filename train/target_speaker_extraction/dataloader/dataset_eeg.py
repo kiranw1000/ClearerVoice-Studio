@@ -69,7 +69,7 @@ def load_shared_eegs_contrastive(args, partition='train'):
     return eeg_list, mix_lst
 
 def get_dataloader_eeg(args, partition):
-    if args.phase in ['1', '2']:
+    if args.phase in ['phase1', 'phase2']:
         print(f"Using phase {args.phase} EEG dataset")
         shared_eegs, mix_lst = load_shared_eegs_pd(args, partition=partition)
         print(f"Loaded {len(shared_eegs)} EEG datasets into shared memory for multiprocessing.")

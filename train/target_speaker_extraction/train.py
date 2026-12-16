@@ -49,6 +49,7 @@ def main(args):
     
     match args.phase:
         case "phase1":
+            print("Using Phase 1 Solver")
             solver = Phase1Solver(args=args,
                 model = model,
                 optimizer = optimizer,
@@ -57,6 +58,7 @@ def main(args):
                 test_data = test_generator
                 ) 
         case "phase2":
+            print("Using Phase 2 Solver")
             solver = Phase2Solver(args=args,
                 model = model,
                 optimizer = optimizer,
@@ -65,6 +67,7 @@ def main(args):
                 test_data = test_generator
                 ) 
         case "phase3":
+            print("Using Phase 3 Solver")
             solver = Phase3Solver(args=args,
                 model = model,
                 optimizer = optimizer,
