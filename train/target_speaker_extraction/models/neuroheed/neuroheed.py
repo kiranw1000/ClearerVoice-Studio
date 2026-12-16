@@ -31,7 +31,7 @@ class neuroheed(nn.Module):
             if p.dim() > 1:
                 nn.init.xavier_normal_(p)
                 
-        self.subject_embeddings = subject_embeddings
+        self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
     def forward(self, mixture, eeg, reference=None, subject_id=None):
         eeg = eeg.to(self.args.device)
