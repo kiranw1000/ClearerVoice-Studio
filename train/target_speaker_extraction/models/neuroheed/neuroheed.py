@@ -20,7 +20,7 @@ class neuroheed(nn.Module):
         self.N, self.L, self.B, self.H, self.K, self.R = args.network_audio.N, args.network_audio.L, args.network_audio.B, args.network_audio.H, args.network_audio.K, args.network_audio.R
         
         self.encoder = Encoder(self.L, self.N) # Speech Encoder
-        self.separator = rnn(self.args, self.N, self.B, self.H, self.K, self.R, subject_embeddings=subject_embeddings) # Speaker Extractor
+        self.separator = rnn(self.args, self.N, self.B, self.H, self.K, self.R) # Speaker Extractor
         self.representation_only = args.representation_only or False
         if not self.representation_only:
             self.decoder = Decoder(self.N, self.L) # Speech Decoder
@@ -30,12 +30,16 @@ class neuroheed(nn.Module):
         for p in self.parameters():
             if p.dim() > 1:
                 nn.init.xavier_normal_(p)
+        
+        self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
     def forward(self, mixture, eeg, reference=None, subject_id:int=-1):
         eeg = eeg.to(self.args.device)
         mixture = mixture.to(self.args.device)
         eeg = torch.clamp(eeg, -1e6, 1e6)
         mixture = torch.clamp(mixture, -1e6, 1e6)
+        if self.subject_embeddings is not None and subject_id is not -1:
+            eeg = self.subject_embeddings(subject_id, eeg)
 
         mixture_w = self.encoder(mixture)
         est_mask = self.separator(mixture_w, eeg, reference, mixture, subject_id)
@@ -180,7 +184,7 @@ class Dual_RNN_Block(nn.Module):
         return out
 
 class rnn(nn.Module):
-    def __init__(self, args, N, B, H, K, R, subject_embeddings:(SubjectEncodings|None)=None):
+    def __init__(self, args, N, B, H, K, R):
         super(rnn, self).__init__()
         self.args = args
         self.K , self.R = K, R
@@ -205,11 +209,9 @@ class rnn(nn.Module):
         self.fusion = nn.Conv1d(B+args.network_audio.d_model, B, 1, bias=False)
         self.representation_only = args.representation_only or False
         self.cross_attn = nn.MultiheadAttention(embed_dim=B, num_heads=4, batch_first=True)
-        
-        self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
 
-    def forward(self, x, eeg, reference, speech, subject_id:int=-1):
+    def forward(self, x, eeg, reference, speech):
         """
         Keep this API same with TasNet
         Args:
@@ -234,8 +236,6 @@ class rnn(nn.Module):
         elif torch.isinf(eeg).any():
             raise ValueError(f"Inf in EEG after pos encoding: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
         eeg = self.eeg_net(eeg)
-        if self.subject_embeddings is not None and subject_id is not -1:
-            eeg = self.subject_embeddings(subject_id, eeg)
         if torch.isnan(eeg).any():
             raise ValueError(f"NaN in EEG after transformer: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
         elif torch.isinf(eeg).any():
