@@ -90,6 +90,7 @@ class Phase1Solver(Solver):
         self.model.sep_network.freeze_encoder()
         self.model.sep_network.freeze_separator()
         self.model.sep_network.freeze_decoder()
+        self.model.sep_network.freeze_subject_embeddings(False)
         
     def _run_one_epoch(self, data_loader, state="train"):
         total_loss = 0
