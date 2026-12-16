@@ -2,12 +2,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from subject_embedder import SubjectEncodings, FiLMNetwork, SubjectEmbeddingType
+from yamlargparse import SimpleNamespace
 
 EPS = 1e-8
 
 
 class network_wrapper(nn.Module):
-    def __init__(self, args):
+    def __init__(self, args:SimpleNamespace):
         super(network_wrapper, self).__init__()
         self.args = args
 

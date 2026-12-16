@@ -85,9 +85,9 @@ class Phase1Solver(Solver):
     def __init__(self, args, model, optimizer, train_data, validation_data, test_data):
         super().__init__(args, model, optimizer, train_data, validation_data, test_data)
         self.subject_embedding_type = args.subject_embedding_type
-        self.model.freeze_encoder()
-        self.model.freeze_separator()
-        self.model.freeze_decoder()
+        self.model.sep_network.freeze_encoder()
+        self.model.sep_network.freeze_separator()
+        self.model.sep_network.freeze_decoder()
         
     def _run_one_epoch(self, data_loader, state="train"):
         total_loss = 0
