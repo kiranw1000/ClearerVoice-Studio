@@ -182,7 +182,7 @@ class Dual_RNN_Block(nn.Module):
         return out
 
 class rnn(nn.Module):
-    def __init__(self, args, N, B, H, K, R):
+    def __init__(self, args, N, B, H, K, R, subject_embeddings:(SubjectEncodings|None)=None):
         super(rnn, self).__init__()
         self.args = args
         self.K , self.R = K, R
@@ -208,6 +208,7 @@ class rnn(nn.Module):
         self.representation_only = args.representation_only or False
         self.cross_attn = nn.MultiheadAttention(embed_dim=B, num_heads=4, batch_first=True)
 
+        self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
     def forward(self, x, eeg, reference, speech, subject_id:int=-1):
         """
