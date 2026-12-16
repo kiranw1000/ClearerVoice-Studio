@@ -99,7 +99,7 @@ def get_dataloader_eeg(args, partition):
             shuffle = (sampler is None),
             num_workers = args.num_workers,
             sampler=sampler,
-            collate_fn=custom_collate_fn)
+            collate_fn=selected_collate_fn)
     
     return sampler, generator
 
