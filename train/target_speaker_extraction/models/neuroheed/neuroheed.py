@@ -31,14 +31,14 @@ class neuroheed(nn.Module):
             if p.dim() > 1:
                 nn.init.xavier_normal_(p)
 
-    def forward(self, mixture, eeg, reference=None, subject_id=None):
+    def forward(self, mixture, eeg, reference=None, subject_id:int=-1):
         eeg = eeg.to(self.args.device)
         mixture = mixture.to(self.args.device)
         eeg = torch.clamp(eeg, -1e6, 1e6)
         mixture = torch.clamp(mixture, -1e6, 1e6)
 
         mixture_w = self.encoder(mixture)
-        est_mask = self.separator(mixture_w, eeg, reference, mixture)
+        est_mask = self.separator(mixture_w, eeg, reference, mixture, subject_id)
         if self.representation_only:
             return est_mask  # [M, B, K]
         if torch.isnan(est_mask).any():
@@ -209,7 +209,7 @@ class rnn(nn.Module):
         self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
 
-    def forward(self, x, eeg, reference, speech):
+    def forward(self, x, eeg, reference, speech, subject_id:int=-1):
         """
         Keep this API same with TasNet
         Args:
@@ -234,8 +234,8 @@ class rnn(nn.Module):
         elif torch.isinf(eeg).any():
             raise ValueError(f"Inf in EEG after pos encoding: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
         eeg = self.eeg_net(eeg)
-        if self.subject_embeddings is not None:
-            eeg = self.subject_embeddings(reference, eeg)
+        if self.subject_embeddings is not None and subject_id is not -1:
+            eeg = self.subject_embeddings(subject_id, eeg)
         if torch.isnan(eeg).any():
             raise ValueError(f"NaN in EEG after transformer: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
         elif torch.isinf(eeg).any():
