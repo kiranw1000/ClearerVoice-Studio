@@ -64,8 +64,9 @@ class neuroheed(nn.Module):
         for param in self.separator.parameters():
             param.requires_grad = False
     def freeze_decoder(self):
-        for param in self.decoder.parameters():
-            param.requires_grad = False
+        if not self.representation_only:
+            for param in self.decoder.parameters():
+                param.requires_grad = False
             
     def freeze_subject_embeddings(self):
         if self.subject_embeddings is not None:
