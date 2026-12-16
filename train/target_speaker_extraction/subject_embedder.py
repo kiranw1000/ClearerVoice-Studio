@@ -54,9 +54,9 @@ class SubjectEncodings(nn.Module):
             Tensor of shape [batch_size, d_model] containing subject embeddings
         """
         if self.embedding_type == SubjectEmbeddingType.VECTOR:
-            return self.subject_embeddings(subject_id) + input
+            return self.subject_embeddings(subject_id).to(input.device) + input
         elif self.embedding_type == SubjectEmbeddingType.MATRIX:
-            return torch.matmul(self.subject_embeddings(subject_id).unsqueeze(1), input)
+            return torch.matmul(self.subject_embeddings(subject_id).unsqueeze(1).to(input.device), input)
 
 class FiLMNetwork(SubjectEncodings):
     def __init__(self, num_subjects:int, d_model:int):
@@ -79,6 +79,8 @@ class FiLMNetwork(SubjectEncodings):
         """
         gamma = self.gamma(subject_id)
         beta = self.beta(subject_id)
+        gamma = gamma.to(input.device)
+        beta = beta.to(input.device)
         return gamma * input + beta
     
 class Phase1Solver(Solver):
