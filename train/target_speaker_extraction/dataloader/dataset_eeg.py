@@ -69,11 +69,13 @@ def load_shared_eegs_contrastive(args, partition='train'):
     return eeg_list, mix_lst
 
 def get_dataloader_eeg(args, partition):
+    selected_collate_fn = custom_collate_fn
     if args.phase in ['phase1', 'phase2']:
         print(f"Using phase {args.phase} EEG dataset")
         shared_eegs, mix_lst = load_shared_eegs_pd(args, partition=partition)
         print(f"Loaded {len(shared_eegs)} EEG datasets into shared memory for multiprocessing.")
         datasets = dataset_eeg_subject_embedding(args, partition, shared_eegs, mix_lst)
+        selected_collate_fn = subject_embedding_collate_fn
     elif args.contrastive:
         print("Using contrastive EEG dataset")
         shared_eegs, mix_lst = load_shared_eegs_contrastive(args, partition=partition)
@@ -107,6 +109,15 @@ def custom_collate_fn(batch):
     a_tgt = torch.tensor(a_tgt) 
     ref_tgt = torch.tensor(ref_tgt) 
     return a_mix, a_tgt, ref_tgt
+
+def subject_embedding_collate_fn(batch):
+    eeg, a_mix, a_tgt, a_unatt, subject_id = batch[0]
+    eeg = torch.tensor(eeg)
+    a_tgt = torch.tensor(a_tgt) 
+    a_mix = torch.tensor(a_mix) 
+    a_unatt = torch.tensor(a_unatt)
+    subject_id = torch.tensor(subject_id)
+    return eeg, a_mix, a_tgt, a_unatt, subject_id
 
 class dataset_eeg(data.Dataset):
     def __init__(self, args, partition):

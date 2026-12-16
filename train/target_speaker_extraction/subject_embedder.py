@@ -135,7 +135,7 @@ class Phase2Solver(Solver):
         total_loss = 0
         self.accu_count = 0
         self.optimizer.zero_grad()
-        for i, (eeg, a_mix, a_tgt, subject_id) in enumerate(tqdm(data_loader)):
+        for i, (eeg, a_mix, a_tgt, _, subject_id) in enumerate(tqdm(data_loader)):
             est_mask = self.model(a_mix, eeg, subject_id = subject_id)
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
             a_tgt_dif_mask = self.model.encoder(a_tgt_dif)
@@ -171,7 +171,7 @@ class Phase3Solver(Solver):
         total_loss = 0
         self.accu_count = 0
         self.optimizer.zero_grad()
-        for i, (eeg, a_mix, a_tgt, subject_id) in enumerate(tqdm(data_loader)):
+        for i, (eeg, a_mix, a_tgt, _, subject_id) in enumerate(tqdm(data_loader)):
             a_tgt_est = self.model(a_mix, eeg, subject_id = subject_id)
             loss = self.loss(a_tgt_est, a_tgt)
             wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
