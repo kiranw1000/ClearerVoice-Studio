@@ -235,12 +235,16 @@ class rnn(nn.Module):
         elif torch.isinf(eeg).any():
             raise ValueError(f"Inf in EEG after pos encoding: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
         eeg = self.eeg_net(eeg)
-        if self.subject_embeddings is not None and subject_id is not -1:
-            eeg = self.subject_embeddings(subject_id, eeg)
         if torch.isnan(eeg).any():
             raise ValueError(f"NaN in EEG after transformer: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
         elif torch.isinf(eeg).any():
             raise ValueError(f"Inf in EEG after transformer: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
+        if self.subject_embeddings is not None and subject_id is not -1:
+            eeg = self.subject_embeddings(subject_id, eeg)
+        if torch.isnan(eeg).any():
+            raise ValueError(f"NaN in EEG after subject embeddings: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
+        elif torch.isinf(eeg).any():
+            raise ValueError(f"Inf in EEG after subject embeddings: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
         eeg = eeg.transpose(0,1).transpose(1,2)
         if torch.isnan(eeg).any():
             raise ValueError(f"NaN in EEG after transpose: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
