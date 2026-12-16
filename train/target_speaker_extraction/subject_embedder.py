@@ -104,6 +104,11 @@ class Phase1Solver(Solver):
             a_unatt_dif = a_unatt_dif.to(self.args.device)
             a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
             a_unatt_dif_mask = self.model.sep_network.encoder(a_unatt_dif)
+            # Downsample the masks to match the size of the estimated mask
+            a_tgt_dif_mask = self.model.sep_network.separator.layer_norm(a_tgt_dif_mask)
+            a_tgt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_tgt_dif_mask)
+            a_unatt_dif_mask = self.model.sep_network.separator.layer_norm(a_unatt_dif_mask)
+            a_unatt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_unatt_dif_mask)
             triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
             loss = self.loss(triplets, positive=None)
             wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None

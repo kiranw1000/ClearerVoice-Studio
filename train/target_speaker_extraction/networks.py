@@ -21,11 +21,11 @@ class network_wrapper(nn.Module):
             subject_embeddings = None
             match args.subject_embedding_type:
                 case 'FiLM':
-                    subject_embeddings = FiLMNetwork(args.subjects, args.network_audio.N)
+                    subject_embeddings = FiLMNetwork(args.subjects, args.network_audio.d_model)
                 case 'VECTOR':
-                    subject_embeddings = SubjectEncodings(args.subjects, args.network_audio.N, embedding_type=SubjectEmbeddingType.VECTOR)
+                    subject_embeddings = SubjectEncodings(args.subjects, args.network_audio.d_model, embedding_type=SubjectEmbeddingType.VECTOR)
                 case 'MATRIX':
-                    subject_embeddings = SubjectEncodings(args.subjects, args.network_audio.N, embedding_type=SubjectEmbeddingType.MATRIX)
+                    subject_embeddings = SubjectEncodings(args.subjects, args.network_audio.d_model, embedding_type=SubjectEmbeddingType.MATRIX)
             self.sep_network = neuroheed(args, subject_embeddings=subject_embeddings)
         elif args.network_audio.backbone == 'SpEx-plus':
             from models.SpEx_plus.SpEx_plus import SpEx_plus
