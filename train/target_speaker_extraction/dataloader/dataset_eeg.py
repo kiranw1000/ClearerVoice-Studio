@@ -574,7 +574,6 @@ class dataset_eeg_subject_embedding(dataset_eeg_mp, data.Dataset):
     def __init__(self, args, partition, shared_eegs, mix_lst):
         super().__init__(args, partition, shared_eegs, mix_lst)
         self.pretraining_type = args.pretraining_type
-        assert mix_lst.columns.tolist() == ["split", "subject", "trial", "tgt_audio", "tgt_start", "", "int_audio", "int_start", "snr", "length"]
         
     def __getitem__(self, index):
         mix_audios = []
