@@ -100,7 +100,7 @@ class Phase1Solver(Solver):
         self.optimizer.zero_grad()
         for i, (eeg, a_mix, a_tgt, a_unatt, subject_id) in enumerate(tqdm(data_loader)):
             gaussian_noise = torch.randn_like(a_mix) * 0.25
-            est_mask = self.model(gaussian_noise, eeg, subject_id = subject_id)
+            est_mask = self.model(gaussian_noise, eeg, subject_id = int(subject_id))
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
             a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
             a_tgt_dif = a_tgt_dif.to(self.args.device)
@@ -148,7 +148,7 @@ class Phase2Solver(Solver):
         self.accu_count = 0
         self.optimizer.zero_grad()
         for i, (eeg, a_mix, a_tgt, _, subject_id) in enumerate(tqdm(data_loader)):
-            est_mask = self.model(a_mix, eeg, subject_id = subject_id)
+            est_mask = self.model(a_mix, eeg, subject_id = int(subject_id))
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
             a_tgt_dif.to(self.args.device)
             a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
