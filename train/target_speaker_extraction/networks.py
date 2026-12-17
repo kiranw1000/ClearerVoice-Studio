@@ -62,13 +62,13 @@ class network_wrapper(nn.Module):
         self.ref_encoder = Visual_encoder(self.args)
 
 
-    def forward(self, mixture, ref=None, subject_id=None):
+    def forward(self, mixture, ref=None, subject_ids=None):
         if self.args.network_audio.backbone == 'seg':
             # gesture based speaker extraction
             return self.sep_network(mixture, ref)
         elif self.args.network_audio.backbone == 'neuroheed':
             # neuro-steered speaker extraction
-            return self.sep_network(mixture, ref, subject_id=subject_id)
+            return self.sep_network(mixture, ref, subject_ids=subject_ids)
         elif self.args.network_audio.backbone == 'SpEx-plus':
             # audio-based speaker extraction
             aux, aux_len, speakers = ref

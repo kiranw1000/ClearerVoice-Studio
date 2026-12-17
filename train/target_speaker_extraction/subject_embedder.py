@@ -45,7 +45,7 @@ class SubjectEncodings(nn.Module):
         """
         self.subject_embeddings = subject_embeddings
 
-    def forward(self, subject_id:int, input:torch.Tensor):
+    def forward(self, subject_ids:torch.Tensor, input:torch.Tensor):
         """
         Args:
             subject_ids: Tensor of shape [batch_size] containing subject IDs
@@ -53,11 +53,11 @@ class SubjectEncodings(nn.Module):
         Returns:
             Tensor of shape [batch_size, d_model] containing subject embeddings
         """
-        subject_id_tensor = torch.tensor(subject_id, device=input.device)
+        subject_ids_tensor = subject_ids.to(input.device)
         if self.embedding_type == SubjectEmbeddingType.VECTOR:
-            return self.subject_embeddings(subject_id_tensor) + input
+            return self.subject_embeddings(subject_ids_tensor) + input
         elif self.embedding_type == SubjectEmbeddingType.MATRIX:
-            return torch.matmul(self.subject_embeddings(subject_id_tensor).unsqueeze(1), input)
+            return torch.matmul(self.subject_embeddings(subject_ids_tensor).unsqueeze(1), input)
 
 class FiLMNetwork(SubjectEncodings):
     def __init__(self, num_subjects:int, d_model:int):
@@ -70,17 +70,17 @@ class FiLMNetwork(SubjectEncodings):
         self.gamma = nn.Embedding(num_subjects, d_model)
         self.beta = nn.Embedding(num_subjects, d_model)
 
-    def forward(self, subject_id:int, input:torch.Tensor):
+    def forward(self, subject_ids:torch.Tensor, input:torch.Tensor):
         """
         Args:
-            subject_id: Tensor of shape [batch_size] containing subject IDs
+            subject_ids: Tensor of shape [batch_size] containing subject IDs
             input: Tensor of shape [batch_size, d_model] containing input features
         Returns:
             Tensor of shape [batch_size, d_model] containing FiLMed output
         """
-        subject_id_tensor = torch.tensor(subject_id, device=input.device)
-        gamma = self.gamma(subject_id_tensor)
-        beta = self.beta(subject_id_tensor)
+        subject_ids_tensor = subject_ids.to(input.device)
+        gamma = self.gamma(subject_ids_tensor)
+        beta = self.beta(subject_ids_tensor)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
         return gamma * input + beta
@@ -98,9 +98,9 @@ class Phase1Solver(Solver):
         total_loss = 0
         self.accu_count = 0
         self.optimizer.zero_grad()
-        for i, (eeg, a_mix, a_tgt, a_unatt, subject_id) in enumerate(tqdm(data_loader)):
+        for i, (eeg, a_mix, a_tgt, a_unatt, subject_ids) in enumerate(tqdm(data_loader)):
             gaussian_noise = torch.randn_like(a_mix) * 0.25
-            est_mask = self.model(gaussian_noise, eeg, subject_id = int(subject_id))
+            est_mask = self.model(gaussian_noise, eeg, subject_ids = subject_ids)
             a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
             a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
             a_tgt_dif = a_tgt_dif.to(self.args.device)
