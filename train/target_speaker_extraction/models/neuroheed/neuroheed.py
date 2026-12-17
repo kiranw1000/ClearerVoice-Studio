@@ -30,8 +30,6 @@ class neuroheed(nn.Module):
         for p in self.parameters():
             if p.dim() > 1:
                 nn.init.xavier_normal_(p)
-        
-        self.subject_embeddings = subject_embeddings.to(args.device) if subject_embeddings is not None else None
 
     def forward(self, mixture, eeg, reference=None, subject_id:int=-1):
         eeg = eeg.to(self.args.device)
@@ -239,7 +237,7 @@ class rnn(nn.Module):
             raise ValueError(f"NaN in EEG after transformer: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
         elif torch.isinf(eeg).any():
             raise ValueError(f"Inf in EEG after transformer: {eeg.shape} Count: {torch.isinf(eeg).sum()}")
-        if self.subject_embeddings is not None and subject_id is not -1:
+        if self.subject_embeddings is not None and subject_id != -1:
             eeg = self.subject_embeddings(subject_id, eeg)
         if torch.isnan(eeg).any():
             raise ValueError(f"NaN in EEG after subject embeddings: {eeg.shape} Count: {torch.isnan(eeg).sum()}")
