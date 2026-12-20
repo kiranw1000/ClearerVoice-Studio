@@ -35,7 +35,8 @@ class SubjectEncodings(nn.Module):
         """
         super().__init__()
         self.embedding_type = embedding_type
-        self.subject_embeddings = nn.Embedding(num_subjects, d_model)
+        self.subject_embeddings = nn.Embedding(num_subjects, d_model, scale_grad_by_freq=True)
+        nn.init.xavier_uniform_(self.subject_embeddings.weight)
         
     def set_subject_embeddings(self, subject_embeddings: nn.Embedding):
         """Create subject embeddings.
@@ -67,8 +68,10 @@ class FiLMNetwork(SubjectEncodings):
             d_model (int): dimension of the model
         """
         super().__init__(num_subjects, d_model)
-        self.gamma = nn.Embedding(num_subjects, d_model)
-        self.beta = nn.Embedding(num_subjects, d_model)
+        self.gamma = nn.Embedding(num_subjects, d_model, scale_grad_by_freq=True)
+        self.beta = nn.Embedding(num_subjects, d_model, scale_grad_by_freq=True)
+        nn.init.xavier_uniform_(self.gamma.weight)
+        nn.init.xavier_uniform_(self.beta.weight)
 
     def forward(self, subject_ids:torch.Tensor, input:torch.Tensor):
         """
