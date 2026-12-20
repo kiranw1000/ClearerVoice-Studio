@@ -53,6 +53,5 @@ def triplet_loss(representations: Annotated[torch.Tensor, "Batch * 3 x Features 
         pos_sim = cos_sim(anchor.unsqueeze(0), positive.unsqueeze(0))
         neg_sim = cos_sim(anchor.unsqueeze(0), negative.unsqueeze(0))
         loss = torch.clamp(margin + neg_sim - pos_sim, min=0.0)
-        print(f"Anchor: {anchor.shape}, Positive: {positive.shape}, Negative: {negative.shape}, Loss: {loss.item()}")
         ret[i] = loss
     return ret
