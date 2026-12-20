@@ -178,6 +178,7 @@ class Phase2Solver(Solver):
                     if self.args.lr_warmup: self._adjust_lr_warmup()
                     self.optimizer.step()
                     self.optimizer.zero_grad()
+            total_loss += loss.clone().detach()
 
         return total_loss / (i+1)
     
@@ -212,5 +213,6 @@ class Phase3Solver(Solver):
                     if self.args.lr_warmup: self._adjust_lr_warmup()
                     self.optimizer.step()
                     self.optimizer.zero_grad()
+            total_loss += loss.clone().detach()
 
         return total_loss / (i+1)
