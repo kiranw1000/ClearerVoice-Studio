@@ -604,7 +604,7 @@ class dataset_eeg_subject_embedding(dataset_eeg_mp, data.Dataset):
 
             # Load target EEG
             subject, trial = line_cache["subject"], line_cache["trial"]
-            eeg_data = self.get_eeg(int(subject), int(trial))
+            eeg_data = self.get_eeg(round(subject), round(trial))
             eeg_start = int(float(line_cache["tgt_start"]) * self.ref_sr)
             eeg_end = eeg_start + min_length_eeg
             eeg_data = eeg_data[eeg_start:eeg_end, :]
@@ -615,7 +615,7 @@ class dataset_eeg_subject_embedding(dataset_eeg_mp, data.Dataset):
             end = start + min_length_audio
             if not os.path.exists(tgt_audio_path):
                 raise FileNotFoundError(f"Target audio file not found: {tgt_audio_path}")
-            a_tgt, _ = sf.read(tgt_audio_path, start=int(start), stop=int(end), dtype='float32')
+            a_tgt, _ = sf.read(tgt_audio_path, start=round(start), stop=round(end), dtype='float32')
             if a_tgt.size == 0:
                 raise ValueError(f"Empty target audio data. Path: {tgt_audio_path}, Start: {start}, End: {end}")
 
@@ -625,7 +625,7 @@ class dataset_eeg_subject_embedding(dataset_eeg_mp, data.Dataset):
             end = start + min_length_audio
             if not os.path.exists(int_audio_path):
                 raise FileNotFoundError(f"Interfering audio file not found: {int_audio_path}")
-            a_int, _ = sf.read(int_audio_path, start=int(start), stop=int(end), dtype='float32')
+            a_int, _ = sf.read(int_audio_path, start=round(start), stop=round(end), dtype='float32')
             if a_int.size == 0:
                 raise ValueError(f"Empty interfering audio data. Path: {int_audio_path}, Start: {start}, End: {end}")
 

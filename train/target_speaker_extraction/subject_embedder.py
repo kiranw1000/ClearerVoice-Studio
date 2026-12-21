@@ -84,8 +84,6 @@ class FiLMNetwork(SubjectEncodings):
         subject_ids_tensor = subject_ids.to(input.device)
         gamma = self.gamma(subject_ids_tensor)
         beta = self.beta(subject_ids_tensor)
-        print(gamma)
-        print(beta)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
         return gamma * input + beta
@@ -119,7 +117,6 @@ class Phase1Solver(Solver):
             a_unatt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_unatt_dif_mask)
             triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
             loss = self.loss(triplets, None)
-            print(f"Step {self.global_step}, Loss: {loss.item()}")
             wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
             if state == "train":
                 if self.args.accu_grad:
