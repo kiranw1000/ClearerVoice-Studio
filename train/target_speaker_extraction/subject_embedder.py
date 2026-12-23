@@ -84,6 +84,8 @@ class FiLMNetwork(SubjectEncodings):
         subject_ids_tensor = subject_ids.to(input.device)
         gamma = self.gamma(subject_ids_tensor)
         beta = self.beta(subject_ids_tensor)
+        print(gamma)
+        print(beta)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
         return gamma * input + beta
