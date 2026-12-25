@@ -1,5 +1,7 @@
 # Based on FiLM. Learn subject embeddings and use them to modulate the EEG features in the neuroheed model.
 
+from datetime import datetime
+import numpy as np
 from enum import Enum
 
 import wandb
@@ -84,8 +86,6 @@ class FiLMNetwork(SubjectEncodings):
         subject_ids_tensor = subject_ids.to(input.device)
         gamma = self.gamma(subject_ids_tensor)
         beta = self.beta(subject_ids_tensor)
-        print(gamma)
-        print(beta)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
         return gamma * input + beta
@@ -137,6 +137,22 @@ class Phase1Solver(Solver):
                     if self.args.lr_warmup: self._adjust_lr_warmup()
                     self.optimizer.step()
                     self.optimizer.zero_grad()
+                # Save the subject embeddings after each batch
+                try:
+                    if (self.args.save_embeddings and (i % 10 == 0  and i > 0)) or i == len(data_loader) - 1:
+                        if self.args.subject_embedding_type == "FiLM":
+                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                        elif self.args.subject_embedding_type == "VECTOR":
+                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                        elif self.args.subject_embedding_type == "MATRIX":
+                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                        else:
+                            raise ValueError(f"Unknown subject embedding type: {self.args.subject_embedding_type}")
+                except:
+                    pass
             total_loss += loss.clone().detach()
 
         return total_loss / (i+1)

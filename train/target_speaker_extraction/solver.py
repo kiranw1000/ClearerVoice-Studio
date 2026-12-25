@@ -1,3 +1,4 @@
+import os
 import time
 import torch, wandb
 from torch.utils.tensorboard import SummaryWriter
@@ -64,6 +65,11 @@ class Solver(object):
         else:
             if self.print: print('Start new training from scratch')
         self._save_model(self.args.checkpoint_dir+"/last_checkpoint.pt")
+        try:
+            if self.args.save_embeddings
+            os.makedirs(f"{self.args.checkpoint_dir}/subject_embeddings", exist_ok=True)
+        except:
+            pass
 
         self.global_step = 0
 
