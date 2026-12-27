@@ -66,8 +66,8 @@ class Solver(object):
             if self.print: print('Start new training from scratch')
         self._save_model(self.args.checkpoint_dir+"/last_checkpoint.pt")
         try:
-            if self.args.save_embeddings
-            os.makedirs(f"{self.args.checkpoint_dir}/subject_embeddings", exist_ok=True)
+            if self.args.save_embeddings:
+                os.makedirs(f"{self.args.checkpoint_dir}/subject_embeddings", exist_ok=True)
         except:
             pass
 
