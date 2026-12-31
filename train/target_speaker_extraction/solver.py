@@ -30,7 +30,7 @@ class Solver(object):
                 self.writer = SummaryWriter('%s/tensorboard/' % args.checkpoint_dir)
 
         self.model = model
-        self.optimizer=optimizer
+        self.optimizer:torch.optim.Optimizer = optimizer
         if self.args.distributed:
             print(f"[Rank {self.args.local_rank}] Starting distributed setup...")
             self.model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(self.model)

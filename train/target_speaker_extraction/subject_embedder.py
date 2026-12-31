@@ -103,57 +103,58 @@ class Phase1Solver(Solver):
         total_loss = 0
         self.accu_count = 0
         self.optimizer.zero_grad()
-        for i, (eeg, a_mix, a_tgt, a_unatt, subject_ids) in enumerate(tqdm(data_loader)):
-            gaussian_noise = torch.randn_like(a_mix) * 0.25
-            est_mask = self.model(gaussian_noise, eeg, subject_ids = subject_ids)
-            a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
-            a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
-            a_tgt_dif = a_tgt_dif.to(self.args.device)
-            a_unatt_dif = a_unatt_dif.to(self.args.device)
-            a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
-            a_unatt_dif_mask = self.model.sep_network.encoder(a_unatt_dif)
-            # Downsample the masks to match the size of the estimated mask
-            a_tgt_dif_mask = self.model.sep_network.separator.layer_norm(a_tgt_dif_mask)
-            a_tgt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_tgt_dif_mask)
-            a_unatt_dif_mask = self.model.sep_network.separator.layer_norm(a_unatt_dif_mask)
-            a_unatt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_unatt_dif_mask)
-            triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
-            loss = self.loss(triplets, None)
-            wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
-            if state == "train":
-                if self.args.accu_grad:
-                    self.accu_count += 1
-                    loss_scaled = loss/(self.args.effec_batch_size / self.args.batch_size)
-                    loss_scaled.backward()
-                    torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.args.clip_grad_norm)
-                    if self.accu_count == (self.args.effec_batch_size / self.args.batch_size):
+        with torch.autograd.detect_anomaly(check_nan=True)
+            for i, (eeg, a_mix, a_tgt, a_unatt, subject_ids) in enumerate(tqdm(data_loader)):
+                gaussian_noise = torch.randn_like(a_mix) * 0.25
+                est_mask = self.model(gaussian_noise, eeg, subject_ids = subject_ids)
+                a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
+                a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
+                a_tgt_dif = a_tgt_dif.to(self.args.device)
+                a_unatt_dif = a_unatt_dif.to(self.args.device)
+                a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
+                a_unatt_dif_mask = self.model.sep_network.encoder(a_unatt_dif)
+                # Downsample the masks to match the size of the estimated mask
+                a_tgt_dif_mask = self.model.sep_network.separator.layer_norm(a_tgt_dif_mask)
+                a_tgt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_tgt_dif_mask)
+                a_unatt_dif_mask = self.model.sep_network.separator.layer_norm(a_unatt_dif_mask)
+                a_unatt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_unatt_dif_mask)
+                triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
+                loss = self.loss(triplets, None)
+                wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
+                if state == "train":
+                    if self.args.accu_grad:
+                        self.accu_count += 1
+                        loss_scaled = loss/(self.args.effec_batch_size / self.args.batch_size)
+                        loss_scaled.backward()
+                        torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.args.clip_grad_norm)
+                        if self.accu_count == (self.args.effec_batch_size / self.args.batch_size):
+                            if self.args.lr_warmup: self._adjust_lr_warmup()
+                            self.optimizer.step()
+                            self.optimizer.zero_grad()
+                            self.accu_count = 0
+                    else:
+                        loss.backward()
+                        torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.args.clip_grad_norm)
                         if self.args.lr_warmup: self._adjust_lr_warmup()
                         self.optimizer.step()
                         self.optimizer.zero_grad()
-                        self.accu_count = 0
-                else:
-                    loss.backward()
-                    torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.args.clip_grad_norm)
-                    if self.args.lr_warmup: self._adjust_lr_warmup()
-                    self.optimizer.step()
-                    self.optimizer.zero_grad()
-                # Save the subject embeddings after each batch
-                try:
-                    if (self.args.save_embeddings and (i % 10 == 0  and i > 0)) or i == len(data_loader) - 1:
-                        if self.args.subject_embedding_type == "FiLM":
-                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
-                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
-                        elif self.args.subject_embedding_type == "VECTOR":
-                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
-                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
-                        elif self.args.subject_embedding_type == "MATRIX":
-                            subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
-                            torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
-                        else:
-                            raise ValueError(f"Unknown subject embedding type: {self.args.subject_embedding_type}")
-                except:
-                    pass
-            total_loss += loss.clone().detach()
+                    # Save the subject embeddings after each batch
+                    try:
+                        if (self.args.save_embeddings and (i % 10 == 0  and i > 0)) or i == len(data_loader) - 1:
+                            if self.args.subject_embedding_type == "FiLM":
+                                subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                                torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                            elif self.args.subject_embedding_type == "VECTOR":
+                                subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                                torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                            elif self.args.subject_embedding_type == "MATRIX":
+                                subject_embeddings = self.model.sep_network.separator.subject_embeddings.state_dict()
+                                torch.save(subject_embeddings, f"{self.args.checkpoint_dir}/subject_embeddings/subject_embeddings_epoch_{self.epoch}_step_{i}.pt")
+                            else:
+                                raise ValueError(f"Unknown subject embedding type: {self.args.subject_embedding_type}")
+                    except:
+                        pass
+                total_loss += loss.clone().detach()
 
         return total_loss / (i+1)
                     
