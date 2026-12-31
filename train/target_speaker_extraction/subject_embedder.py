@@ -127,7 +127,7 @@ class Phase1Solver(Solver):
                 raise RuntimeError(f"Non-finite triplet loss at batch {i}: loss={loss.item()}")
             if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed:
                 wandb.log({"train_loss": loss}, step=self.global_step)
-                print("Saved train loss")
+            self.global_step += 1
             if state == "train":
                 if self.args.accu_grad:
                     self.accu_count += 1
