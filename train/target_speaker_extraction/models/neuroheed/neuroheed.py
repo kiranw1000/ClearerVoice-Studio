@@ -261,7 +261,7 @@ class rnn(nn.Module):
             attn = attn.transpose(1,2)
             if x.shape != attn.shape:
                 raise ValueError(f"Shape mismatch in cross attention: x={x.shape}, attn={attn.shape}")
-            x += attn
+            x = x + attn
 
         x = torch.cat((x, eeg),1)
         x  = self.fusion(x)

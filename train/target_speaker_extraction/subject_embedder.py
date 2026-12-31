@@ -88,7 +88,9 @@ class FiLMNetwork(SubjectEncodings):
         beta = self.beta(subject_ids_tensor)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
-        return torch.add(torch.matmul(gamma,input), beta)
+        mul_prod = torch.mul(gamma,input)
+        add_sum = torch.add(mul_prod, beta)
+        return add_sum
     
 class Phase1Solver(Solver):
     def __init__(self, args, model, optimizer, train_data, validation_data, test_data):
@@ -107,8 +109,10 @@ class Phase1Solver(Solver):
             for i, (eeg, a_mix, a_tgt, a_unatt, subject_ids) in enumerate(tqdm(data_loader)):
                 gaussian_noise = torch.randn_like(a_mix) * 0.25
                 est_mask = self.model(gaussian_noise, eeg, subject_ids = subject_ids)
-                a_tgt_dif = torch.clamp(a_tgt / a_mix, min=1e-6, max=1.0)
-                a_unatt_dif = torch.clamp(a_unatt / a_mix, min=1e-6, max=1.0)
+                a_tgt_ratio = torch.nan_to_num(a_tgt / a_mix, nan=0.0, posinf=1.0, neginf=0.0)
+                a_unatt_ratio = torch.nan_to_num(a_unatt / a_mix, nan=0.0, posinf=1.0, neginf=0.0)
+                a_tgt_dif = torch.clamp(a_tgt_ratio, min=1e-6, max=1.0)
+                a_unatt_dif = torch.clamp(a_unatt_ratio, min=1e-6, max=1.0)
                 a_tgt_dif = a_tgt_dif.to(self.args.device)
                 a_unatt_dif = a_unatt_dif.to(self.args.device)
                 a_tgt_dif_mask = self.model.sep_network.encoder(a_tgt_dif)
@@ -120,6 +124,8 @@ class Phase1Solver(Solver):
                 a_unatt_dif_mask = self.model.sep_network.separator.bottleneck_conv1x1(a_unatt_dif_mask)
                 triplets : torch.Tensor = torch.cat([est_mask, a_tgt_dif_mask, a_unatt_dif_mask], dim=0)
                 loss = self.loss(triplets, None)
+                if not torch.isfinite(loss):
+                    raise RuntimeError(f"Non-finite triplet loss at batch {i}: loss={loss.item()}")
                 wandb.log({"train_loss": loss}, step=self.global_step) if state=='train' and self.args.wandb and (self.args.distributed and self.args.local_rank ==0) or not self.args.distributed else None
                 if state == "train":
                     if self.args.accu_grad:
