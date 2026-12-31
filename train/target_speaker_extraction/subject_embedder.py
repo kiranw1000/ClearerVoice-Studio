@@ -88,7 +88,7 @@ class FiLMNetwork(SubjectEncodings):
         beta = self.beta(subject_ids_tensor)
         assert gamma.isnan().sum() == 0, f"NaN in gamma: {gamma.shape} Count: {torch.isnan(gamma).sum()}"
         assert beta.isnan().sum() == 0, f"NaN in beta: {beta.shape} Count: {torch.isnan(beta).sum()}"
-        return gamma * input + beta
+        return torch.add(torch.matmul(gamma,input), beta)
     
 class Phase1Solver(Solver):
     def __init__(self, args, model, optimizer, train_data, validation_data, test_data):
