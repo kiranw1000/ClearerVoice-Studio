@@ -103,7 +103,7 @@ class Phase1Solver(Solver):
         total_loss = 0
         self.accu_count = 0
         self.optimizer.zero_grad()
-        with torch.autograd.detect_anomaly(check_nan=True)
+        with torch.autograd.detect_anomaly(check_nan=True):
             for i, (eeg, a_mix, a_tgt, a_unatt, subject_ids) in enumerate(tqdm(data_loader)):
                 gaussian_noise = torch.randn_like(a_mix) * 0.25
                 est_mask = self.model(gaussian_noise, eeg, subject_ids = subject_ids)
